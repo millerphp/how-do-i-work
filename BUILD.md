@@ -189,7 +189,7 @@ Baseline app is healthy and the quality gates run.
 
 ---
 
-### M10 — Run comparison `[~]`  (diff engine done; rerun-UI/pair-selection = M11)
+### M10 — Run comparison `[x]`  (diff engine in Wave 1; comparison UI + rerun landed in M11)
 **Specs:** `features/run-comparison.md` · OQ-11
 
 - [x] `RunComparator::compare(base, head): RunComparison` (computed DTO, no table) — `RunComparison` + generic `RunComparisonChangeSet`/`RunComparisonChange` VOs.
@@ -203,18 +203,18 @@ Baseline app is healthy and the quality gates run.
 
 ---
 
-### M11 — Analysis dashboard (Vue) `[ ]`
+### M11 — Analysis dashboard (Vue) `[x]`
 **Specs:** `features/analysis-dashboard.md`, `features/diagram-viewer.md`,
 `interfaces/analysis-api.md` · **ADR-0002/0003/0006**
 
-- [ ] Routes + Inertia props per `analysis-api.md` (Wayfinder for links/actions).
-- [ ] Submit / rerun forms; live Run status via polling while in progress (stop when terminal).
-- [ ] Browse the Code Map: symbols (search/paginate), endpoints, models, metrics.
-- [ ] **Diagram Viewer** — client-side Mermaid render, type switch, pan/zoom, copy source, graceful render-failure fallback.
-- [ ] Comparison view with the two-Run picker; report download link.
-- [ ] Deferred props + skeletons for heavy sections.
+- [x] `RunController@show`/`@comparison` + routes `runs.show`, `runs.comparison`, `repositories.runs.store` (rerun); props per `analysis-api.md`; Wayfinder regenerated. Submit now redirects to `runs.show`; Library rows link to the run.
+- [x] Rerun form; live status via `usePoll(2500, {only:['run']})` while non-terminal, stops on `complete`/`failed` (one reload on complete to fetch deferred props); failed run shows error + rerun.
+- [x] Browse the Code Map: symbols (search + paginate, in-place `router.reload`), endpoints, models, metrics.
+- [x] **`DiagramViewer.vue`** — `mermaid.render()` client-side (`securityLevel: strict`, theme-aware), type switch, zoom/pan/fit, copy source, try/catch → raw-source fallback (never blank).
+- [x] Comparison view (`Comparison.vue`) — any-two-complete-Runs picker + metric deltas + added/removed/changed per dimension; report `.md` download button.
+- [x] Heavy props (`run.symbols`, `run.diagrams`) = Inertia deferred props (registered only when complete) with `<Skeleton>` fallbacks. Dep added: **`mermaid`** (approved) — only new dep.
 
-**DoD (+):** Inertia **feature tests** (browser tests are out — decided: feature-tests-only, no Playwright plugin) — submit → status transitions; a completed Run's page receives the right props (overview, endpoints, models, diagrams' Mermaid source); dashboard exposes only the User's data.
+**DoD (+):** `RunDashboardTest` (6) + `RunComparisonUiTest` (5), Inertia feature-test assertions (no browser plugin). ✅ Pint · PHPStan 0 · Pest 164/164 · JS lint/format/types · `npm run build` · `composer ci:check` all green.
 
 ---
 
@@ -241,6 +241,6 @@ Baseline app is healthy and the quality gates run.
 - [x] **M7** Metrics
 - [x] **M8** Diagram generation
 - [x] **M9** Onboarding report
-- [~] **M10** Run comparison (diff engine done; UI in M11)
-- [ ] **M11** Analysis dashboard
+- [x] **M10** Run comparison
+- [x] **M11** Analysis dashboard
 - [ ] **M12** End-to-end hardening & parity
