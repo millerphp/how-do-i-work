@@ -48,9 +48,12 @@ interactive diagram, with the raw Mermaid available to copy (ADR-0003).
 
 ## Testing
 
-- Pest browser test (Pest v4): navigating to a Run's diagrams renders a diagram with
-  no JS console errors, and switching type updates the view.
-- Feature: the correct Mermaid source is passed to the page as an Inertia prop.
+> Decision: **feature-tests-only** — no Pest browser/Playwright plugin. Client-side
+> Mermaid rendering is validated by hand/at M12, not in an automated browser test.
+
+- Feature: the correct Mermaid source (per `Diagram`) is passed to the page as an
+  Inertia prop, for each diagram type.
+- `npm run types:check` + `npm run build` cover the Vue component compiling.
 
 ## Related
 

@@ -2,6 +2,15 @@
 
 namespace App\Providers;
 
+use App\Contracts\FrameworkDetector;
+use App\Contracts\PhpAstParser;
+use App\Contracts\SourceFetcher;
+use App\Services\FrameworkExtractor;
+use App\Services\GitSourceFetcher;
+use App\Services\LaravelEndpointExtractor;
+use App\Services\LaravelFrameworkDetector;
+use App\Services\LaravelModelExtractor;
+use App\Services\NikicPhpAstParser;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
@@ -15,7 +24,17 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->bind(SourceFetcher::class, GitSourceFetcher::class);
+        $this->app->bind(PhpAstParser::class, NikicPhpAstParser::class);
+        $this->app->bind(FrameworkDetector::class, LaravelFrameworkDetector::class);
+
+        // The framework-extraction registry (M6, ADR-0007): one detector plus the
+        // per-framework extractors. New frameworks register more extractors here.
+        $this->app->singleton(FrameworkExtractor::class, fn ($app): FrameworkExtractor => new FrameworkExtractor(
+            $app->make(FrameworkDetector::class),
+            [$app->make(LaravelEndpointExtractor::class)],
+            [$app->make(LaravelModelExtractor::class)],
+        ));
     }
 
     /**

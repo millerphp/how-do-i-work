@@ -1,0 +1,6 @@
+{
+    "name": "fixture/sample-repo",
+    "require": {
+        "php": "^8.2"
+    }
+}

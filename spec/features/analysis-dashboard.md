@@ -53,9 +53,13 @@ download. Built with Inertia + Vue.
 
 ## Testing
 
-- Pest browser test: submit a repo (with analysis faked/queued), see status, then a
-  completed Run renders overview + diagrams with no JS console errors.
-- Feature: the dashboard only exposes the authenticated User's data.
+> Decision: **feature-tests-only** — no Pest browser/Playwright plugin.
+
+- Feature: submitting a repo (analysis faked/queued) transitions Run status; a
+  completed Run's page receives the expected Inertia props (overview, endpoints,
+  models, diagrams' Mermaid source).
+- Feature: the dashboard only exposes the authenticated User's data (owner-scoped).
+- `npm run types:check` + `npm run build` cover the Vue compiling.
 
 ## Related
 

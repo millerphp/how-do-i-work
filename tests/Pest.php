@@ -1,6 +1,21 @@
 <?php
 
+use App\Services\CallResolver;
+use App\Services\NikicPhpAstParser;
+use App\Services\SymbolExtractor;
+use App\Services\TypeInference;
+use App\Support\CallSiteVisitor;
+use App\Support\ExtractedSymbol;
+use App\Support\ResolutionScope;
+use App\Support\ResolvedCall;
+use App\Support\SymbolTable;
+use App\Support\TypeIndex;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Collection;
+use PhpParser\Node\Stmt\ClassMethod;
+use PhpParser\Node\Stmt\Function_;
+use PhpParser\NodeTraverser;
+use Symfony\Component\Finder\Finder;
 use Tests\TestCase;
 
 /*
@@ -47,4 +62,95 @@ expect()->extend('toBeOne', function () {
 function something()
 {
     // ..
+}
+
+/**
+ * Absolute path to the committed source tree used by the parsing/extraction tests.
+ */
+function analysisTreePath(): string
+{
+    return __DIR__.'/Support/fixtures/analysis-tree';
+}
+
+/**
+ * Parse and extract every Symbol in the analysis fixture tree, keyed by FQN.
+ *
+ * @return Collection<string, ExtractedSymbol>
+ */
+function extractedSymbols(): Collection
+{
+    $parser = new NikicPhpAstParser;
+    $extractor = new SymbolExtractor;
+
+    $symbols = collect();
+
+    foreach (Finder::create()->files()->name('*.php')->in(analysisTreePath()) as $file) {
+        $parsed = $parser->parse($file->getContents(), $file->getRelativePathname());
+        $symbols = $symbols->merge($extractor->extract($parsed));
+    }
+
+    return $symbols->keyBy('fullyQualifiedName');
+}
+
+/**
+ * Absolute path to the committed source tree used by the Call Graph tests.
+ */
+function callGraphTreePath(): string
+{
+    return __DIR__.'/Support/fixtures/call-graph';
+}
+
+/**
+ * Resolve every call site in a caller's body against the whole call-graph
+ * fixture tree (whole-program, no database) — the standalone core M5 resolves.
+ *
+ * @return list<ResolvedCall>
+ */
+function resolveCallsFor(string $callerFqn): array
+{
+    $parser = new NikicPhpAstParser;
+    $extractor = new SymbolExtractor;
+
+    $table = new SymbolTable;
+    $index = new TypeIndex;
+
+    /** @var Collection<string, ExtractedSymbol> $byFqn */
+    $byFqn = collect();
+
+    foreach (Finder::create()->files()->name('*.php')->in(callGraphTreePath()) as $file) {
+        $symbols = $extractor->extract($parser->parse($file->getContents(), $file->getRelativePathname()));
+        $table->addMany($symbols);
+        $index->addMany($symbols);
+
+        foreach ($symbols as $symbol) {
+            $byFqn[$symbol->fullyQualifiedName] = $symbol;
+        }
+    }
+
+    $inference = new TypeInference($table, $index);
+    $resolver = new CallResolver($table, $inference);
+
+    $caller = $byFqn[$callerFqn];
+    $node = $caller->node;
+    $statements = ($node instanceof ClassMethod || $node instanceof Function_)
+        ? ($node->stmts ?? [])
+        : [];
+
+    $parentType = $caller->parentFqn !== null ? $table->findType($caller->parentFqn)?->extends : null;
+
+    $scope = new ResolutionScope(
+        $caller->parentFqn,
+        $parentType,
+        $caller->fullyQualifiedName,
+        'src/fixture.php',
+    );
+
+    foreach ($caller->parameterTypes as $name => $types) {
+        $scope->setVariable($name, $inference->resolveTypeStrings($types, $scope));
+    }
+
+    $visitor = new CallSiteVisitor($resolver, $inference, $scope);
+    (new NodeTraverser($visitor))->traverse($statements);
+
+    return $visitor->resolvedCalls();
 }

@@ -30,8 +30,12 @@ interface FrameworkDetector
      * requires, marker files (e.g. `artisan`), and base-class/namespace conventions
      * in the Symbol Table. Reading composer.json is reading data, not executing it
      * (ADR-0001).
+     *
+     * NOTE: detection runs *before* the ExtractionContext exists (its result IS the
+     * `detected` set the context carries), so it takes the raw source path + Symbol
+     * Table rather than the context.
      */
-    public function detect(ExtractionContext $context): FrameworkSet;
+    public function detect(string $sourcePath, SymbolTable $symbols): FrameworkSet;
 }
 ```
 
